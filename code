@@ -1,0 +1,126 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define SIZE 1000
+
+typedef struct Node {
+    char *state;
+    struct Node *next;
+} Node;
+
+/* create a new node */
+Node* createNode(const char *text) {
+    Node *n = (Node *)malloc(sizeof(Node));
+    n->state = (char *)malloc(SIZE);
+
+    int i = 0;
+    while (text[i] != '\0') {
+        n->state[i] = text[i];
+        i++;
+    }
+    n->state[i] = '\0';
+
+    n->next = NULL;
+    return n;
+}
+
+/* push stack */
+void push(Node **top, const char *text) {
+    Node *temp = createNode(text);
+    temp->next = *top;
+    *top = temp;
+}
+
+/* pop stack */
+int pop(Node **top, char *text) {
+    if (*top == NULL) return 0;
+
+    Node *temp = *top;
+    int i = 0;
+    while (temp->state[i] != '\0') {
+        text[i] = temp->state[i];
+        i++;
+    }
+    text[i] = '\0';
+
+    *top = temp->next;
+    free(temp->state);
+    free(temp);
+    return 1;
+}
+
+/* clear stack */
+void clear(Node **top) {
+    char dummy[SIZE];
+    while (pop(top, dummy));
+}
+
+int main() {
+    Node *undo = NULL;
+    Node *redo = NULL;
+
+    char text[SIZE] = "";
+    char input[SIZE];
+    int choice;
+
+    while (1) {
+        printf("\n--- UNDO REDO EDITOR ---\n");
+        printf("1. Append Text\n");
+        printf("2. Undo\n");
+        printf("3. Redo\n");
+        printf("4. Display\n");
+        printf("5. Exit\n");
+        printf("Choice: ");
+        scanf("%d", &choice);
+        getchar();
+
+        if (choice == 1) {
+            push(&undo, text);
+            clear(&redo);
+
+            printf("Enter text: ");
+            fgets(input, SIZE, stdin);
+
+            int i = 0, j = 0;
+            while (text[i] != '\0') i++;
+            while (input[j] != '\0' && input[j] != '\n') {
+                text[i++] = input[j++];
+            }
+            text[i] = '\0';
+        }
+
+        else if (choice == 2) {
+            if (pop(&undo, text)) {
+                push(&redo, text);
+                printf("Undo done\n");
+            } else {
+                printf("Nothing to undo\n");
+            }
+        }
+
+        else if (choice == 3) {
+            if (pop(&redo, text)) {
+                push(&undo, text);
+                printf("Redo done\n");
+            } else {
+                printf("Nothing to redo\n");
+            }
+        }
+
+        else if (choice == 4) {
+            printf("\nCurrent Text:\n%s\n", text);
+        }
+
+        else if (choice == 5) {
+            clear(&undo);
+            clear(&redo);
+            break;
+        }
+
+        else {
+            printf("Invalid choice\n");
+        }
+    }
+
+    return 0;
+}
